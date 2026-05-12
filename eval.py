@@ -8,6 +8,7 @@
     - 计算详细的性能指标
 
 使用方法：
+    python eval.py --model unetplusplus --checkpoint ./checkpoints/best_unetplusplus.pth
     python eval.py --model unet --checkpoint ./checkpoints/best_unet.pth
     python eval.py --model deeplabv3 --checkpoint ./checkpoints/best_deeplabv3.pth
 """
@@ -207,8 +208,9 @@ def visualize_predictions(model: nn.Module,
 
 def main():
     parser = argparse.ArgumentParser(description='Building Segmentation Evaluation')
-    parser.add_argument('--model', type=str, default='unet', choices=['unet', 'deeplabv3'],
-                        help='Model architecture')
+    parser.add_argument('--model', type=str, default='unetplusplus',
+                        choices=['unet', 'deeplabv3', 'unetplusplus'],
+                        help='Model architecture (default: unetplusplus)')
     parser.add_argument('--checkpoint', type=str, required=True,
                         help='Path to model checkpoint')
     parser.add_argument('--batch_size', type=int, default=8,

@@ -1,6 +1,6 @@
 """
 建筑物语义分割模型
-支持两种架构：SimpleUNet (从头训练) 和 DeepLabV3+ (预训练)
+支持三种架构：SimpleUNet (从头训练)、DeepLabV3+ (预训练)、U-Net++ (smp 预训练)
 """
 
 import torch
@@ -135,41 +135,113 @@ def get_deeplabv3_model(pretrained: bool = True) -> nn.Module:
 
 
 # ----------------------------------------------------------------------------
-# 4. 模型工厂
+# 4. U-Net++ (smp) - 密集跳跃连接，适合精细边界分割
 # ----------------------------------------------------------------------------
+
+def get_unetplusplus_model(encoder_name: str = 'resnet50',
+                           pretrained: bool = True) -> nn.Module:
+    """
+    获取 U-Net++ 模型（基于 segmentation_models.pytorch）
+    
+    参数:
+        encoder_name: 编码器名称，支持 'resnet34', 'resnet50',
+                      'efficientnet-b3', 'efficientnet-b4' 等
+        pretrained: 是否使用 ImageNet 预训练编码器
+    
+    返回:
+        model: smp UnetPlusPlus 模型
+    
+    特点:
+        - 密集跳跃连接（nested skip pathways），对建筑物边界分割效果优于普通 UNet
+        - 输出为 (B, 1, H, W) logits，与 SimpleUNet 格式一致
+        - 支持数十种 encoder，可灵活切换
+    """
+    import segmentation_models_pytorch as smp
+    
+    model = smp.UnetPlusPlus(
+        encoder_name=encoder_name,
+        encoder_weights='imagenet' if pretrained else None,
+        in_channels=3,
+        classes=1,
+    )
+    
+    return model
+
+
+# ----------------------------------------------------------------------------
+# 5. 模型工厂
+# ----------------------------------------------------------------------------
+
+# 支持的模型名称与配置映射
+MODEL_REGISTRY = {
+    'unet': {
+        'builder': lambda pretrained: SimpleUNet(in_channels=3, out_channels=1),
+        'description': 'SimpleUNet (从头训练，无预训练)',
+        'output_format': 'tensor',  # 直接输出 (B, 1, H, W) logits
+    },
+    'deeplabv3': {
+        'builder': lambda pretrained: get_deeplabv3_model(pretrained=pretrained),
+        'description': 'DeepLabV3+ with ResNet50 (COCO 预训练)',
+        'output_format': 'dict',  # 输出 dict，需取 ['out']
+    },
+    'unetplusplus': {
+        'builder': lambda pretrained: get_unetplusplus_model(encoder_name='resnet50', pretrained=pretrained),
+        'description': 'U-Net++ with ResNet50 (ImageNet 预训练)',
+        'output_format': 'tensor',  # 直接输出 (B, 1, H, W) logits
+    },
+}
+
 
 def get_model(model_name: str = 'unet', pretrained: bool = True) -> nn.Module:
     """
     获取建筑物分割模型
     
     Args:
-        model_name: 'unet' 或 'deeplabv3'
+        model_name: 模型名称，支持 'unet', 'deeplabv3', 'unetplusplus'
         pretrained: 是否使用预训练权重
     
     Returns:
         model: PyTorch 模型
     """
-    if model_name == 'unet':
-        return SimpleUNet(in_channels=3, out_channels=1)
-    elif model_name == 'deeplabv3':
-        return get_deeplabv3_model(pretrained=pretrained)
-    else:
-        raise ValueError(f"Unknown model: {model_name}")
+    if model_name not in MODEL_REGISTRY:
+        available = ', '.join(MODEL_REGISTRY.keys())
+        raise ValueError(f"Unknown model: {model_name}. Available: {available}")
+    
+    return MODEL_REGISTRY[model_name]['builder'](pretrained)
+
+
+def get_model_output_format(model_name: str) -> str:
+    """
+    获取模型的输出格式
+    
+    Args:
+        model_name: 模型名称
+    
+    Returns:
+        'tensor' 或 'dict'
+    """
+    if model_name not in MODEL_REGISTRY:
+        available = ', '.join(MODEL_REGISTRY.keys())
+        raise ValueError(f"Unknown model: {model_name}. Available: {available}")
+    
+    return MODEL_REGISTRY[model_name]['output_format']
 
 
 # ----------------------------------------------------------------------------
-# 5. 测试
+# 6. 测试
 # ----------------------------------------------------------------------------
 if __name__ == "__main__":
     print("Testing models...")
     
+    x = torch.randn(2, 3, 512, 512)
+    
     # Test SimpleUNet
     print("\n[1] Testing SimpleUNet...")
     model = SimpleUNet(in_channels=3, out_channels=1)
-    x = torch.randn(2, 3, 512, 512)
     y = model(x)
     print(f"    Input:  {x.shape}")
     print(f"    Output: {y.shape}")
+    print(f"    Params: {sum(p.numel() for p in model.parameters()):,}")
     
     # Test DeepLabV3+
     print("\n[2] Testing DeepLabV3+...")
@@ -177,5 +249,19 @@ if __name__ == "__main__":
     y = model(x)['out']
     print(f"    Input:  {x.shape}")
     print(f"    Output: {y.shape}")
+    print(f"    Params: {sum(p.numel() for p in model.parameters()):,}")
+    
+    # Test U-Net++ (smp)
+    print("\n[3] Testing U-Net++ (ResNet50, smp)...")
+    model = get_unetplusplus_model(encoder_name='resnet50', pretrained=False)
+    y = model(x)
+    print(f"    Input:  {x.shape}")
+    print(f"    Output: {y.shape}")
+    print(f"    Params: {sum(p.numel() for p in model.parameters()):,}")
+    
+    # 打印模型注册表
+    print("\n[4] Model Registry:")
+    for name, config in MODEL_REGISTRY.items():
+        print(f"    {name}: {config['description']} (output: {config['output_format']})")
     
     print("\nDone!")

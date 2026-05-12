@@ -8,6 +8,7 @@
     - 记录训练日志
 
 使用方法：
+    python train.py --model unetplusplus --epochs 50 --batch_size 8
     python train.py --model unet --epochs 50 --batch_size 8
     python train.py --model deeplabv3 --epochs 50 --batch_size 4
 """
@@ -161,8 +162,9 @@ def validate(model: nn.Module,
 def main():
     # 命令行参数
     parser = argparse.ArgumentParser(description='Building Segmentation Training')
-    parser.add_argument('--model', type=str, default='unet', choices=['unet', 'deeplabv3'],
-                        help='Model architecture')
+    parser.add_argument('--model', type=str, default='unetplusplus',
+                        choices=['unet', 'deeplabv3', 'unetplusplus'],
+                        help='Model architecture (default: unetplusplus)')
     parser.add_argument('--epochs', type=int, default=50, help='训练轮数')
     parser.add_argument('--batch_size', type=int, default=8, help='批次大小')
     parser.add_argument('--lr', type=float, default=1e-4, help='学习率')
