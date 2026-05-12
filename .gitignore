@@ -1,4 +1,4 @@
-dataset\
-runs\
-checkpoints\
-__pycache__\
+dataset/
+runs/
+checkpoints/
+__pycache__/
