@@ -1,0 +1,9 @@
+Model: unetplusplus
+Checkpoint: ./checkpoints/best_unetplusplus.pth
+
+IoU:        0.6124
+Dice:       0.7596
+Precision:  0.8426
+Recall:     0.6915
+Accuracy:   0.9945
+F1 Score:   0.7596
