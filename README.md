@@ -136,8 +136,8 @@ dataset/
 ### 1. 克隆仓库
 
 ```bash
-git clone https://github.com/wuying/satellite-building-segmentation.git
-cd satellite-building-segmentation
+git clone https://github.com/wuying758/Satellite_building_segmentation.git
+cd Satellite_building_segmentation
 ```
 
 ### 2. 安装依赖
@@ -163,19 +163,19 @@ python scripts/visualize_data.py
 ### U-Net++ 训练（推荐）
 
 ```bash
-python scripts/train.py --model unetplusplus --epochs 50 --batch_size 8
+python scripts/train.py --model unetplusplus --epochs 50 --batch_size 8 --num_workers 0
 ```
 
 ### U-Net 从头训练
 
 ```bash
-python scripts/train.py --model unet --epochs 50 --batch_size 8
+python scripts/train.py --model unet --epochs 50 --batch_size 8 --num_workers 0
 ```
 
 ### DeepLabV3+ 训练
 
 ```bash
-python scripts/train.py --model deeplabv3 --epochs 50 --batch_size 4
+python scripts/train.py --model deeplabv3 --epochs 50 --batch_size 4 --num_workers 0
 ```
 
 **训练参数说明：**
